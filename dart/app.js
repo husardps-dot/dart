@@ -409,23 +409,24 @@ $('cfCancel').onclick = () => hideModal('cfModal');
 $('cfOk').onclick = () => { hideModal('cfModal'); const f = cfFn; cfFn = null; if (f) f(); };
 
 /* ---------- RANKING: PUNKTY ZA MIEJSCE W LEGU ----------
-   2 graczy: leg nie liczy się do rankingu – wyjątek: leg turniejowy (+80 / −80).
-   3 graczy: +80, 0, −80 · 4 graczy: +80, +40, 0, −80.
-   Od 5 graczy: miejsca 1–3 = +80, +40, +20; ostatnie = −80, a każde miejsce wyżej dostaje połowę
-   kary miejsca pod nim (−40, −20, −10, −5…); od 7 graczy 4. miejsce = 0. Ułamków się nie zaokrągla.
-   Wynik = suma punktów z liczonych legów (+ bonusy turniejowe za miejsce).
+   Każdy gracz zaczyna z 1000 pkt.
+   2 graczy: leg nie liczy się do rankingu – wyjątek: leg turniejowy (+20 / −20).
+   3 graczy: +20, 0, −20 · 4 graczy: +20, +10, 0, −20.
+   Od 5 graczy: miejsca 1–3 = +20, +10, +5; ostatnie = −20, a każde miejsce wyżej dostaje połowę
+   kary miejsca pod nim (−10, −5, −2,5…); od 7 graczy 4. miejsce = 0. Ułamków się nie zaokrągla.
+   Wynik = 1000 + suma punktów z liczonych legów (+ bonusy turniejowe za miejsce).
    Miejsce w rankingu od 10 liczonych legów; remis: więcej 1. miejsc w liczonych legach, dalej miejsce dzielone.
    Ranking jest zawsze przeliczany od zera ze wszystkich zapisanych legów w kolejności dat. */
-const ELO_START = 0;
+const ELO_START = 1000;
 const RANK_MIN_LEGS = 10;
 function legPointsTable(n){
   if (n < 2) return [];
-  if (n === 2) return [80, -80];
-  if (n === 3) return [80, 0, -80];
-  if (n === 4) return [80, 40, 0, -80];
-  const top = n >= 7 ? [80, 40, 20, 0] : [80, 40, 20];
+  if (n === 2) return [20, -20];
+  if (n === 3) return [20, 0, -20];
+  if (n === 4) return [20, 10, 0, -20];
+  const top = n >= 7 ? [20, 10, 5, 0] : [20, 10, 5];
   const pen = [];
-  for (let i = 0, v = -80; i < n - top.length; i++, v /= 2) pen.unshift(v);
+  for (let i = 0, v = -20; i < n - top.length; i++, v /= 2) pen.unshift(v);
   return top.concat(pen);
 }
 const legCountsN = (n, tour) => n >= 3 || (n === 2 && !!tour);
@@ -570,7 +571,7 @@ function eloProfileHtml(P){
   const chart = eloLineChart([{ name:P.name, color:HL_COLORS[0], muted:false, pts }], { xMin:h[0].idx - 0.6, xMax:h[h.length-1].idx, left:fmtDate(h[0].d), right:`${fmtDate(h[h.length-1].d)} · ${h.length} meczów`, pr:104, aria:'Rozwój punktów gracza' });
   const rows = h.slice().reverse().map(e => e.bonus ? `<tr class="ebonus"><td class="l">${fmtDate(e.d)}, ${fmtTime(e.d)}</td><td colspan="2" class="l">${ICO_TOUR} ${esc(e.tname)} · ${MEDAL[e.pl-1] || ''} ${e.pl}. miejsce</td><td>${fmtElo(e.b)}</td><td class="${dCls(e.dd)}">${fmtD(e.dd)}</td><td><b>${fmtElo(e.a)}</b></td></tr>` : `<tr><td class="l">${fmtDate(e.d)}, ${fmtTime(e.d)}</td><td>${e.start}${e.tour ? ' ' + ICO_TOUR : ''}</td><td>${MEDAL[e.pl-1] || ''} ${e.pl}/${e.np}</td><td>${fmtElo(e.b)}</td><td class="${dCls(e.dd)}">${fmtD(e.dd)}</td><td><b>${fmtElo(e.a)}</b></td></tr>`).join('');
   return tourProfileHtml(P) + `<div class="pgrid">
-    <div class="card"><div class="sechead">Rozwój punktów</div>${chart}<div class="small">Przerywana linia = 0 pkt. Najedź na punkt, żeby zobaczyć leg.</div></div>
+    <div class="card"><div class="sechead">Rozwój punktów</div>${chart}<div class="small">Przerywana linia = 1000 pkt (start). Najedź na punkt, żeby zobaczyć leg.</div></div>
     <div class="card"><div class="sechead">Historia punktów</div><div class="tblwrap ehist"><table class="tbl sm"><tr><th class="l">Data</th><th>Gra</th><th>Miejsce</th><th>Przed</th><th>Punkty</th><th>Po</th></tr>${rows}</table></div></div>
   </div>`;
 }
@@ -1874,7 +1875,7 @@ function tourFormHtml(){
     <label class="lbl">Bonus punktowy za miejsce</label>
     <div class="tbonus">${[0, 1, 2, 3].map(i => `<label><span>${MEDAL[i] || ''} ${i + 1}.</span><input type="number" min="0" max="100" step="1" inputmode="numeric" data-tbonus="${i}" value="${D.bonus[i] || 0}"></label>`).join('')}</div>
 
-    <p class="small" style="margin:6px 0 0">Legi turniejowe liczą się do rankingu (także przy 2 graczach: +80 / −80), a bonus za miejsce dochodzi do punktów po zakończeniu turnieju.</p>
+    <p class="small" style="margin:6px 0 0">Legi turniejowe liczą się do rankingu (także przy 2 graczach: +20 / −20), a bonus za miejsce dochodzi do punktów po zakończeniu turnieju.</p>
     ${n ? `<label class="lbl">Rozstawienie</label>
     <div class="tblwrap"><table class="tbl sm"><tr><th>#</th><th class="l">Zawodnik</th><th>Punkty na starcie</th></tr>${prevRows}</table></div>
 ` : ''}
@@ -1965,7 +1966,7 @@ function tourDetailHtml(t){
     const k = p.n.toLowerCase(), pl = place.get(k), aw = r.awards.find(a => a.n.toLowerCase() === k);
     return `<tr><td>${i + 1}</td><td class="l"><a class="plink" data-prof="${esc(k)}">${esc(p.n)}</a></td><td>${eloInt(p.e0)}</td><td>${eloInt(curElo(p.n))}</td><td>${pl ? `${MEDAL[pl - 1] || ''} ${pl}.` : '–'}</td><td class="${aw ? 'eup' : ''}">${aw ? '+' + fmtElo(aw.pts / 100) : '–'}</td></tr>`;
   }).join('')}</table></div>
-  <p class="small" style="margin:8px 0 0">Bonus za miejsce dolicza się do punktów rankingu po ostatnim meczu turnieju, a usunięcie turnieju go cofa. Legi turniejowe liczą się do rankingu także przy 2 graczach (+80 / −80).</p></div>`;
+  <p class="small" style="margin:8px 0 0">Bonus za miejsce dolicza się do punktów rankingu po ostatnim meczu turnieju, a usunięcie turnieju go cofa. Legi turniejowe liczą się do rankingu także przy 2 graczach (+20 / −20).</p></div>`;
   return html;
 }
 
@@ -1978,7 +1979,7 @@ function openTourMatch(t, m){
   $('tmSub').textContent = `${t.name} · ${m.lbl} · ${boShort(m.bo)}`;
   $('tmTitle').innerHTML = m.bye ? `${esc(m.win)} <span class="small">wolny los</span>` : `${esc(m.p[0])} <span class="tm-sc">${m.wo ? (m.win === m.p[0] ? 'W' : '–') : m.sc[0]}:${m.wo ? (m.win === m.p[1] ? 'W' : '–') : m.sc[1]}</span> ${esc(m.p[1])}`;
   $('tmBody').innerHTML = m.bye ? '<p class="small">Zawodnik przechodzi dalej bez gry.</p>' :
-    `${m.done ? `<p style="margin:4px 0 10px">Wygrał(a) <b>${esc(m.win)}</b>${m.wo ? ' (walkower)' : ''}</p>` : `<p class="small" style="margin:4px 0 10px">Legi tego meczu liczą się do rankingu: +80 dla zwycięzcy legu, −80 dla przegranego.</p>`}
+    `${m.done ? `<p style="margin:4px 0 10px">Wygrał(a) <b>${esc(m.win)}</b>${m.wo ? ' (walkower)' : ''}</p>` : `<p class="small" style="margin:4px 0 10px">Legi tego meczu liczą się do rankingu: +20 dla zwycięzcy legu, −20 dla przegranego.</p>`}
     ${legs ? `<div class="tblwrap"><table class="tbl sm"><tr><th>Leg</th><th class="l">Wygrał</th><th>Lotki</th><th>Śr.</th><th></th></tr>${legs}</table></div>` : ''}
     ${playable || m.wo ? `<div class="tm-adm"><div class="small">Walkower (wymaga hasła):</div><div class="row">${m.wo ? '<button class="btn sm" data-two="">Cofnij walkower</button>' : m.p.map((p, i) => `<button class="btn sm" data-two="${esc(p)}">dla ${esc(p)}</button>`).join('')}</div></div>` : ''}`;
   $('tmBtns').innerHTML = `<button class="btn" data-tmb="close">Zamknij</button>${playable ? `<button class="btn primary" data-tplay="${esc(m.id)}">${m.state === 'live' ? 'Kontynuuj mecz' : 'Graj mecz'}</button>` : ''}`;

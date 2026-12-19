@@ -1,5 +1,5 @@
 // Dart – service worker: keeps the whole app available offline.
-const CACHE = 'dart-v23';
+const CACHE = 'dart-v24';
 const FILES = [
   './', './index.html', './style.css', './app.js', './manifest.webmanifest',
   './icons/logo.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
